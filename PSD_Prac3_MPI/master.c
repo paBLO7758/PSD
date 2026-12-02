@@ -29,7 +29,8 @@ void master (SDL_Window* window, SDL_Renderer* renderer, int worldWidth, int wor
         isquit = 1;
 
     if (!autoMode && !isquit){
-        printf("World created (iteration 0). Press Enter to continue...");
+        printf("World created (iteration 0). Press Enter to continue...\n");
+        fflush(stdout);
         getchar();
     }
 
@@ -51,7 +52,7 @@ void master (SDL_Window* window, SDL_Renderer* renderer, int worldWidth, int wor
             int remainder = worldHeight % numWorkers;
             int currentRow = 0;
 
-            // 1. Send work slices to each worker
+            // Send work slices to each worker
             for (int w = 1; w <= numWorkers; w++){
                 int rows = baseRows + (w <= remainder ? 1 : 0);
                 workerStartRow[w] = currentRow;
@@ -76,13 +77,17 @@ void master (SDL_Window* window, SDL_Renderer* renderer, int worldWidth, int wor
                 }
             }
 
-            // 2. Receive computed slices directly into newWorld
-            for (int w = 1; w <= numWorkers; w++){
-                if (workerNumRows[w] > 0){
-                    MPI_Recv(newWorld + (workerStartRow[w] * worldWidth),
-                             workerNumRows[w] * worldWidth, MPI_UNSIGNED_SHORT,
-                             w, TAG_RESULT, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-                }
+            int active = numWorkers;
+            MPI_Status status;
+            while (active) {
+                MPI_Probe(MPI_ANY_SOURCE, TAG_RESULT, MPI_COMM_WORLD, &status);
+                int sender = status.MPI_SOURCE;
+
+                MPI_Recv(newWorld + (workerStartRow[sender] * worldWidth),
+                             workerNumRows[sender] * worldWidth, MPI_UNSIGNED_SHORT,
+                             sender, TAG_RESULT, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+
+                --active;
             }
         }
         else{
@@ -91,7 +96,7 @@ void master (SDL_Window* window, SDL_Renderer* renderer, int worldWidth, int wor
             int activeWorkers = 0;
             MPI_Status status;
 
-            // 1. Send initial grain to each available worker
+            // Send initial grain to each available worker
             for (int w = 1; w <= numWorkers && nextRow < worldHeight; w++){
                 int rows = (worldHeight - nextRow < grainSize) ? (worldHeight - nextRow) : grainSize;
                 int startRow = nextRow;
@@ -114,7 +119,7 @@ void master (SDL_Window* window, SDL_Renderer* renderer, int worldWidth, int wor
                 activeWorkers++;
             }
 
-            // 2. Receive finished grains from any worker and dispatch remaining rows
+            // Receive finished grains from any worker and dispatch remaining rows
             while (activeWorkers > 0){
                 MPI_Probe(MPI_ANY_SOURCE, TAG_RESULT, MPI_COMM_WORLD, &status);
                 int sender = status.MPI_SOURCE;
@@ -188,7 +193,8 @@ void master (SDL_Window* window, SDL_Renderer* renderer, int worldWidth, int wor
             isquit = 1;
 
         if (!autoMode && !isquit){
-            printf("Iteration %d finished. Press Enter to continue...", iteration);
+            printf("Iteration %d finished. Press Enter to continue...\n", iteration);
+            fflush(stdout);
             getchar();
         }
     }

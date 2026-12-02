@@ -17,6 +17,7 @@ void wrongUsage (int rank, char* programName, char* msg){
 	}
 	
 	MPI_Finalize();
+	exit(0);	/* corrección al profesor.  */
 }
 
 /**

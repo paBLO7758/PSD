@@ -149,8 +149,8 @@ void updateCell (tCoordinate *cell, unsigned short* currentWorld, unsigned short
 
     unsigned short currentState = getCellAtWorld(cell, currentWorld, worldWidth);
 
-    // Lonely cell: empty cell with 0 live neighbours
-    if (currentState == CELL_EMPTY && (neighbours == 0))
+    // Lonely cell: cell with 0 live neighbours
+    if (neighbours == 0)
         calculateLonelyCell();
 
     // Cell remains alive
